@@ -25,12 +25,15 @@
   export let login: string;
   export let token: string;
 
-  $: verifierPasswords(password, passwordConfirm);
-
   /**
    * Longueur minimum du mot de passe.
    */
-  const { LONGUEUR_MINI_PASSWORD } = $authInfo;
+  let LONGUEUR_MINI_PASSWORD: number;
+
+  $: {
+    LONGUEUR_MINI_PASSWORD = $authInfo.LONGUEUR_MINI_PASSWORD;
+    verifierPasswords(password, passwordConfirm);
+  }
 
   let passwordInput: HTMLInputElement;
 
