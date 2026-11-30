@@ -18,6 +18,7 @@
     Label,
     Input,
     Textarea,
+    Tooltip,
     Radio,
     Button,
   } from "flowbite-svelte";
@@ -29,7 +30,13 @@
   import { currentUser, authInfo } from "@app/stores";
   import { adminUsers } from "@app/stores/src/adminUsers";
 
-  import { sitemap, notiflixOptions, validerFormulaire } from "@app/utils";
+  import {
+    sitemap,
+    notiflixOptions,
+    validerFormulaire,
+    fetcher,
+    appURLs,
+  } from "@app/utils";
 
   import { AccountStatus, UserRoles, TypesModules } from "@app/auth";
 
@@ -318,7 +325,7 @@
     Notiflix.Confirm.show(
       "Réinitialisation du compte",
       "Voulez-vous vraiment réinitialiser le compte ?<br>" +
-        "Ceci réactivera le compte (s'il est bloqué ou désactivé) et réinitialisera le mot de passe.",
+        "Ceci réactivera le compte (s'il est bloqué ou désactivé) et enverra un e-mail de réinitialisation du mot de passe.",
       "Réinitialiser",
       "Annuler",
       async function () {
@@ -337,6 +344,50 @@
       },
       null,
       notiflixOptions.themes.red,
+    );
+  }
+
+  /**
+   * Envoyer un e-mail de réinitialisation du mot de passe.
+   */
+  function envoyerEmailReinitialisation(e: Event) {
+    e.preventDefault();
+
+    // Demande de confirmation
+    Notiflix.Confirm.show(
+      "Réinitialisation du mot de passe",
+      "Voulez-vous vraiment envoyer un e-mail de réinitialisation du mot de passe ?",
+      "Envoyer",
+      "Annuler",
+      async function () {
+        try {
+          Notiflix.Block.dots([ligne], "Envoi en cours...");
+          ligne.style.minHeight = "initial";
+
+          const url = new URL(appURLs.api);
+          url.pathname += "admin/send-password-initialization-email";
+
+          const response = await fetch(url, {
+            method: "POST",
+            body: JSON.stringify({ uid: compte.uid }),
+            credentials: "include",
+          });
+
+          if (!response.ok) {
+            throw new Error(
+              "Erreur lors de l'envoi de l'e-mail de réinitialisation",
+            );
+          }
+
+          Notiflix.Notify.success("L'e-mail de réinitialisation a été envoyé");
+        } catch (erreur: any) {
+          Notiflix.Notify.failure(erreur.message);
+        } finally {
+          Notiflix.Block.remove([ligne]);
+        }
+      },
+      null,
+      notiflixOptions.themes.yellow,
     );
   }
 
@@ -589,24 +640,39 @@
     <!-- Boutons -->
     {#if !self && !isNew}
       <div class="flex flex-col justify-center gap-2 lg:flex-row">
-        <Button
-          on:click={reinitialiserCompte}
-          disabled={compte.statut === AccountStatus.PENDING}
-        >
-          Réinitialiser le compte
-        </Button>
+        {#if compteInitital.statut !== AccountStatus.PENDING}
+          <Button
+            on:click={reinitialiserCompte}
+            disabled={compteInitital.email === ""}
+          >
+            Réinitialiser le compte
+          </Button>
+        {:else}
+          <Button
+            on:click={envoyerEmailReinitialisation}
+            disabled={compteInitital.email === ""}
+          >
+            Envoyer un e-mail de réinitialisation du mot de passe
+          </Button>
+        {/if}
+        {#if compteInitital.email === ""}
+          <Tooltip>L'adresse e-mail n'est pas renseignée</Tooltip>
+        {/if}
 
         <Button
           on:click={desactiverCompte}
-          disabled={compte.statut === AccountStatus.INACTIVE}
+          disabled={compteInitital.statut === AccountStatus.INACTIVE}
         >
           Désactiver le compte
         </Button>
+        {#if compteInitital.statut === AccountStatus.INACTIVE}
+          <Tooltip>Le compte est déjà désactivé</Tooltip>
+        {/if}
 
         <Button
           color="red"
           on:click={supprimerCompte}
-          disabled={compte.statut === AccountStatus.DELETED}
+          disabled={compteInitital.statut === AccountStatus.DELETED}
         >
           Supprimer le compte
         </Button>

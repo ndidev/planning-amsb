@@ -22,6 +22,7 @@ use App\Core\Exceptions\Client\Auth\AccountStatusException;
 use App\Core\Exceptions\Client\Auth\AuthException;
 use App\Core\Exceptions\Client\Auth\InvalidAccountException;
 use App\Core\Exceptions\Client\Auth\InvalidApiKeyException;
+use App\Core\Exceptions\Client\Auth\InvalidTokenException;
 use App\Core\Exceptions\Client\Auth\LoginException;
 use App\Core\Exceptions\Client\Auth\MaxLoginAttemptsException;
 use App\Core\Exceptions\Client\Auth\SessionException;
@@ -29,6 +30,8 @@ use App\Core\Exceptions\Server\DB\DBException;
 use App\Core\Exceptions\Server\ServerException;
 use App\Core\Security;
 use App\Entity\User;
+use App\Service\TokenService;
+
 use const App\Core\Component\Constants\ONE_WEEK;
 
 final class UserAuthenticator
@@ -152,12 +155,16 @@ final class UserAuthenticator
     }
 
     /**
-     * Initialise un mot de passe utilisateur (première connexion).
+     * Initialise un mot de passe utilisateur.
      * 
      * @throws AccountStatusException
      */
-    public function initializeAccount(string $login, string $password): void
+    public function initializePassword(string $password, string $token): void
     {
+        $tokenService = new TokenService();
+
+        $login = $tokenService->getLoginFromPasswordInitializationUrlToken($token);
+
         $this->identify(login: $login);
 
         $this->populate();
@@ -183,6 +190,8 @@ final class UserAuthenticator
                 "statut" => AccountStatus::ACTIVE,
             ]
         );
+
+        $tokenService->deletePasswordInitializationToken($token);
 
         $this->updateRedis();
 

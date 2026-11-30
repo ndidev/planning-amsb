@@ -11,10 +11,12 @@ use App\Core\Array\Environment;
 use App\Core\Array\Server;
 use App\Core\Auth\UserAuthenticator;
 use App\Core\Exceptions\Client\Auth\AccountPendingException;
+use App\Core\Exceptions\Client\Auth\InvalidTokenException;
 use App\Core\Exceptions\Client\BadRequestException;
 use App\Core\Exceptions\Server\ServerException;
 use App\Core\HTTP\HTTPResponse;
 use App\Core\Security;
+use App\Service\TokenService;
 
 
 if (Security::checkIfRequestCanBeDone() === false) {
@@ -149,24 +151,50 @@ try {
             break;
 
 
-        case '/first-login':
+        case '/get-password-initialization-token-info':
             if (
-                !isset($_POST["login"])
-                || !is_string($_POST["login"])
-                || !isset($_POST["password"])
-                || !is_string($_POST["password"])
+                !isset($_GET["token"])
+                || !is_string($_GET["token"])
             ) {
-                throw new BadRequestException("Login et mot de passe requis");
+                throw new InvalidTokenException();
             }
 
-            $userAuthenticator->initializeAccount($_POST["login"], $_POST["password"]);
+            $token = $_GET["token"];
+
+            $tokenService = new TokenService();
+
+            $login = $tokenService->getLoginFromPasswordInitializationUrlToken($token);
+
+            if (!$login) {
+                sleep(1); // Petite pause pour éviter les attaques par force brute sur les tokens
+                throw new InvalidTokenException();
+            }
+
+            $response->setJSON([
+                "login" => $login
+            ]);
+
+            break;
+
+
+        case '/initialize-password':
+            if (
+                !isset($_POST["password"])
+                || !is_string($_POST["password"])
+                || !isset($_POST["token"])
+                || !is_string($_POST["token"])
+            ) {
+                throw new BadRequestException("Mot de passe requis");
+            }
+
+            $userAuthenticator->initializePassword($_POST["password"], $_POST["token"]);
 
             break;
 
 
         case '/info':
             $maxLoginAttempts = Environment::getInt("AUTH_MAX_LOGIN_ATTEMPTS", 0);
-            $minPasswordLength = Environment::getInt("AUTH_LONGUEUR_MINI_PASSWORD", 0);
+            $minPasswordLength = Environment::getInt("AUTH_LONGUEUR_MINI_PASSWORD", 12);
 
             $response->setJSON([
                 "MAX_LOGIN_ATTEMPTS" => $maxLoginAttempts,
@@ -175,7 +203,7 @@ try {
             break;
 
 
-            /** DEFAUT */
+        /** DEFAUT */
         default:
             $response->setCode(HTTPResponse::HTTP_NOT_FOUND_404);
             break;
