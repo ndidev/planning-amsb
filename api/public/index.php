@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . "/../bootstrap.php";
 
+use App\Controller\Admin\PasswordInitializationController;
 use App\Controller\Admin\UserAccountController;
 use App\Controller\Bulk\AppointmentCountController as BulkProductAppointmentCountController;
 use App\Controller\Bulk\BulkAppointmentController;
@@ -43,8 +44,8 @@ use App\Controller\Stevedoring\TempWorkDispatchForDateController;
 use App\Controller\Stevedoring\TempWorkHoursController;
 use App\Controller\Stevedoring\TempWorkHoursReportController;
 use App\Controller\ThirdParty\AppointmentCountController as ThirdPartyAppointmentCountController;
-use App\Controller\ThirdParty\ThirdPartyController;
 use App\Controller\ThirdParty\ThirdPartyContactController;
+use App\Controller\ThirdParty\ThirdPartyController;
 use App\Controller\Timber\TimberAppointmentController;
 use App\Controller\Timber\TimberDeliveryNoteController;
 use App\Controller\Timber\TimberRegistryController;
@@ -141,6 +142,7 @@ $routes = [
 
     // Admin
     ["/admin/users/[a:uid]?", UserAccountController::class],
+    ["/admin/send-password-initialization-email", PasswordInitializationController::class],
 
     // Utilisateur
     ["/user", UserController::class],

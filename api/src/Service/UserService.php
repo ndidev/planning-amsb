@@ -8,16 +8,20 @@ namespace App\Service;
 
 use App\Core\Array\ArrayHandler;
 use App\Core\Array\Environment;
+use App\Core\Auth\AccountStatus;
+use App\Core\Auth\TokenTypes;
 use App\Core\Auth\UserAuthenticator;
-use App\Core\Auth\UserRoles;
 use App\Core\Exceptions\Client\Auth\UnauthorizedException;
-use App\Core\Exceptions\Client\BadRequestException;
 use App\Core\Exceptions\Client\ClientException;
+use App\Core\Exceptions\Server\ServerException;
 use App\Core\HTTP\HTTPRequestBody;
 use App\DTO\CurrentUserFormDTO;
 use App\DTO\CurrentUserInfoDTO;
+use App\Email\PasswordInitializationEmail;
 use App\Entity\User;
 use App\Repository\UserRepository;
+use App\Service\EmailService;
+use App\Service\TokenService;
 
 /**
  * @phpstan-import-type UserAccountArray from \App\Entity\User
@@ -152,7 +156,17 @@ final class UserService
 
         $user->validate();
 
-        return $this->userRepository->createUser($user, $this->currentUser->name ?? '');
+        $createdUser = $this->userRepository->createUser($user, $this->currentUser->name ?? '');
+
+        $uid = $createdUser->uid;
+
+        if (!\is_string($uid)) {
+            throw new ServerException("Impossible de récupérer l'UID du nouvel utilisateur.");
+        }
+
+        $this->sendPasswordInitializationEmail($createdUser);
+
+        return $createdUser;
     }
 
     /**
@@ -165,18 +179,34 @@ final class UserService
      */
     public function updateUserAccount(string $uid, HTTPRequestBody $input): User
     {
-        $user = $this->makeUserAccountFromForm($input);
+        $userFromFormData = $this->makeUserAccountFromForm($input);
 
-        $user->validate();
+        $userFromFormData->validate();
 
-        $user->uid = $uid;
+        $userFromFormData->uid = $uid;
 
         // Conservation du rôle admin : un utilisateur ne peut pas changer lui-même son statut admin
         if ($uid === $this->currentUser?->uid) {
-            $user->roles->admin = (int) $this->currentUser->isAdmin;
+            $userFromFormData->roles->admin = (int) $this->currentUser->isAdmin;
         }
 
-        return $this->userRepository->updateUser($user, $this->currentUser->name ?? '');
+        $existingUserData = $this->userRepository->fetchUserByUid($uid);
+
+        if (!$existingUserData) {
+            throw new ServerException("Impossible de récupérer les données de l'utilisateur existant.");
+        }
+
+        $updatedUser = $this->userRepository->updateUser(
+            $userFromFormData,
+            $this->currentUser->name ?? ''
+        );
+
+        // Si le compte a été réinitialisé, envoyer un e-mail d'initialisation du mot de passe à l'utilisateur
+        if ($existingUserData->status !== AccountStatus::PENDING && $userFromFormData->status === AccountStatus::PENDING) {
+            $this->sendPasswordInitializationEmail($updatedUser);
+        }
+
+        return $updatedUser;
     }
 
     public function deleteUserAccount(string $uid, string $adminName): void
@@ -225,5 +255,31 @@ final class UserService
         $updatedUser = $this->userRepository->updateCurrentUser($currentUserDTO);
 
         return new CurrentUserInfoDTO($updatedUser);
+    }
+
+    public function sendPasswordInitializationEmail(User|string $userOrUid): void
+    {
+        $user = $userOrUid instanceof User ? $userOrUid : $this->getUserAccount($userOrUid);
+
+        if (!$user?->uid) {
+            throw new ServerException("Impossible de récupérer l'UID de l'utilisateur.");
+        }
+
+        $uid = $user->uid;
+
+        $token = new TokenService()->createPasswordInitializationToken($uid);
+
+        $emailAddress = $user->email;
+
+        if (!$emailAddress) {
+            throw new ServerException("L'adresse e-mail de l'utilisateur n'est pas renseignée.");
+        }
+
+        $emailService = new EmailService();
+        $emailService->addAddresses(to: [$emailAddress]);
+        $emailService->send(new PasswordInitializationEmail(
+            $user,
+            $token
+        ));
     }
 }

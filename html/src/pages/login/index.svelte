@@ -6,7 +6,7 @@
   import { currentUser } from "@app/stores";
 
   import { Chargement } from "@app/components";
-  import { LoginForm, LoginMenu, FirstLogin } from "./components";
+  import { LoginForm, LoginMenu } from "./components";
   import { appURLs } from "@app/utils";
   import { User } from "@app/auth";
 
@@ -20,7 +20,6 @@
   const screens = {
     loginForm: LoginForm,
     loginMenu: LoginMenu,
-    firstLogin: FirstLogin,
   };
 
   const screenStore = writable("");
