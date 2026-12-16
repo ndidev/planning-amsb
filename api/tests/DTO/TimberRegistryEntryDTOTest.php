@@ -56,6 +56,87 @@ class TimberRegistryEntryDTOTest extends TestCase
         $this->assertSame($expectedMonth, $actualMonth);
     }
 
+    public function testGetArrivalTime(): void
+    {
+        // Given
+        $arrivalTimeFromDatabase = '08:00:00';
+        $expectedArrivalTime = '08:00'; // Expected format without seconds
+        $dto = new TimberRegistryEntryDTO();
+
+        // When
+        $dto->arrivalTime = $arrivalTimeFromDatabase;
+
+        // Then
+        $this->assertSame($expectedArrivalTime, $dto->arrivalTime);
+    }
+
+    public function testGetEmptyArrivalTime(): void
+    {
+        // Given
+        $arrivalTime = '';
+        $dto = new TimberRegistryEntryDTO();
+
+        // When
+        $dto->arrivalTime = $arrivalTime;
+
+        // Then
+        $this->assertSame($arrivalTime, $dto->arrivalTime);
+    }
+
+    public function testGetDepartureTime(): void
+    {
+        // Given
+        $departureTimeFromDatabase = '12:00:00';
+        $expectedDepartureTime = '12:00'; // Expected format without seconds
+        $dto = new TimberRegistryEntryDTO();
+
+        // When
+        $dto->departureTime = $departureTimeFromDatabase;
+
+        // Then
+        $this->assertSame($expectedDepartureTime, $dto->departureTime);
+    }
+
+    public function testGetEmptyDepartureTime(): void
+    {
+        // Given
+        $departureTime = '';
+        $dto = new TimberRegistryEntryDTO();
+
+        // When
+        $dto->departureTime = $departureTime;
+
+        // Then
+        $this->assertSame($departureTime, $dto->departureTime);
+    }
+
+    public function testSetAndGetCargo(): void
+    {
+        // Given
+        $cargo = 'Wood';
+        $dto = new TimberRegistryEntryDTO();
+
+        // When
+        $dto->cargo = $cargo;
+
+        // Then
+        $this->assertSame($cargo, $dto->cargo);
+    }
+
+    public function testSetAndGetEmptyCargo(): void
+    {
+        // Given
+        $cargo = '';
+        $expectedCargo = TimberRegistryEntryDTO::DEFAULT_CARGO;
+        $dto = new TimberRegistryEntryDTO();
+
+        // When
+        $dto->cargo = $cargo;
+
+        // Then
+        $this->assertSame($expectedCargo, $dto->cargo);
+    }
+
     public function testGetFrenchLoadingPlace(): void
     {
         // Given

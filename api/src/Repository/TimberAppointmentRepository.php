@@ -560,6 +560,8 @@ final class TimberAppointmentRepository extends Repository
         $statement =
             "SELECT
                 p.date_rdv,
+                p.heure_arrivee,
+                p.heure_depart,
                 f.nom_court AS fournisseur,
                 c.nom_court AS chargement_nom,
                 c.ville AS chargement_ville,
