@@ -6,7 +6,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . "/../bootstrap.php";
 
-use App\Controller\Admin\PasswordInitializationController;
+use App\Controller\Admin\SendPasswordInitializationEmailController;
 use App\Controller\Admin\UserAccountController;
 use App\Controller\Bulk\AppointmentCountController as BulkProductAppointmentCountController;
 use App\Controller\Bulk\BulkAppointmentController;
@@ -142,7 +142,7 @@ $routes = [
 
     // Admin
     ["/admin/users/[a:uid]?", UserAccountController::class],
-    ["/admin/send-password-initialization-email", PasswordInitializationController::class],
+    ["/admin/send-password-initialization-email", SendPasswordInitializationEmailController::class],
 
     // Utilisateur
     ["/user", UserController::class],

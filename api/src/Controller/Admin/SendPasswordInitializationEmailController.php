@@ -1,6 +1,6 @@
 <?php
 
-// Path: api/src/Controller/Admin/PasswordInitializationController.php
+// Path: api/src/Controller/Admin/SendPasswordInitializationEmailController.php
 
 declare(strict_types=1);
 
@@ -12,7 +12,7 @@ use App\Core\Exceptions\Client\BadRequestException;
 use App\Core\HTTP\HTTPResponse;
 use App\Service\UserService;
 
-final class PasswordInitializationController extends Controller
+final class SendPasswordInitializationEmailController extends Controller
 {
     private UserService $userService;
 
@@ -64,7 +64,13 @@ final class PasswordInitializationController extends Controller
             throw new BadRequestException("L'identifiant de l'utilisateur est obligatoire.");
         }
 
-        $this->userService->sendPasswordInitializationEmail($uid);
+        $user = $this->userService->getUserAccount($uid);
+
+        if (!$user) {
+            throw new BadRequestException("Utilisateur introuvable.");
+        }
+
+        $this->userService->sendPasswordInitializationEmail($user);
 
         $this->response->setCode(HTTPResponse::HTTP_CREATED_201);
     }
