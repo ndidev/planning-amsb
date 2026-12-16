@@ -80,20 +80,24 @@ final class UserAuthenticator
 
         $this->populate();
 
+
+        // Vérification si le compte peut se connecter
         if ($this->user->canLogin === false) {
             Security::preventBruteforce();
 
             throw new LoginException();
         }
 
-        // Première connexion (le mot de passe doit avoir été laissé vide)
-        if ($this->user->status ===  AccountStatus::PENDING && $password === "") {
-            throw new AccountPendingException();
+
+        // Vérification du statut du compte
+        if ($this->user->status !== AccountStatus::ACTIVE) {
+            Security::preventBruteforce();
+
+            throw new LoginException();
         }
 
-        // Vérification du mot de passe AVANT la vérification du statut
-        // de façon à ne pas donner d'informations sur le statut
-        // si le mot de passe n'est pas correct
+
+        // Vérification du mot de passe
         $isValidPassword = \password_verify($password, $this->user->passwordHash ?? "");
 
         if (!$isValidPassword) {
@@ -102,26 +106,6 @@ final class UserAuthenticator
             throw new LoginException();
         }
 
-        // Vérification du statut du compte
-        switch ($this->user->status) {
-            case AccountStatus::ACTIVE:
-                break;
-
-            case AccountStatus::PENDING:
-                throw new AccountPendingException();
-
-            case AccountStatus::INACTIVE:
-                throw new AccountInactiveException();
-
-            case AccountStatus::LOCKED:
-                throw new AccountLockedException();
-
-            case AccountStatus::DELETED:
-                throw new AccountDeletedException();
-
-            default:
-                throw new AccountStatusException($this->user->status);
-        }
 
         // Si tout est OK :
         // - mise à jour de la dernière connexion

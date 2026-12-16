@@ -10,7 +10,6 @@ use App\Controller\ErrorController;
 use App\Core\Array\Environment;
 use App\Core\Array\Server;
 use App\Core\Auth\UserAuthenticator;
-use App\Core\Exceptions\Client\Auth\AccountPendingException;
 use App\Core\Exceptions\Client\Auth\InvalidTokenException;
 use App\Core\Exceptions\Client\BadRequestException;
 use App\Core\Exceptions\Server\ServerException;
@@ -107,22 +106,15 @@ try {
             }
 
             // Authentification et envoi du cookie
-            try {
-                $user = $userAuthenticator->login($_POST["login"], $_POST["password"]);
+            $user = $userAuthenticator->login($_POST["login"], $_POST["password"]);
 
-                $response->setJSON([
-                    "uid" => $user->uid,
-                    "login" => $user->login,
-                    "nom" => $user->name,
-                    "roles" => $user->roles,
-                    "statut" => $user->status,
-                ]);
-            } catch (AccountPendingException $e) {
-                $response->setJSON([
-                    "message" => $e->getMessage(),
-                    "statut" => $e->getStatus()
-                ]);
-            }
+            $response->setJSON([
+                "uid" => $user->uid,
+                "login" => $user->login,
+                "nom" => $user->name,
+                "roles" => $user->roles,
+                "statut" => $user->status,
+            ]);
             break;
 
 
