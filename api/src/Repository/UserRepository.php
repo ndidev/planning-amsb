@@ -179,15 +179,15 @@ final class UserRepository extends Repository
             "admin" => $adminName
         ]);
 
-        // Récupérer l'UID du nouvel utilisateur
-        /** @var string|false $uid */
-        $uid = $this->mysql
-            ->prepareAndExecute("SELECT uid FROM admin_users WHERE login = '{$user->login}'")
-            ->fetch(\PDO::FETCH_COLUMN);
+        // // Récupérer l'UID du nouvel utilisateur
+        // /** @var string|false $uid */
+        // $uid = $this->mysql
+        //     ->prepareAndExecute("SELECT uid FROM admin_users WHERE login = '{$user->login}'")
+        //     ->fetch(\PDO::FETCH_COLUMN);
 
-        if (!$uid) {
-            throw new DBException("Impossible de récupérer l'UID du nouvel utilisateur.");
-        }
+        // if (!$uid) {
+        //     throw new DBException("Impossible de récupérer l'UID du nouvel utilisateur.");
+        // }
 
         $this->updateRedis($uid);
 
