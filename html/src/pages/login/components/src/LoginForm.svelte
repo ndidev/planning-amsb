@@ -9,7 +9,7 @@
 
   import { currentUser } from "@app/stores";
 
-  import { AccountStatus, User, type UserInfo } from "@app/auth";
+  import { User, type UserInfo } from "@app/auth";
 
   const screen: Writable<string> = getContext("screen");
   const login: Writable<string> = getContext("login");
@@ -52,20 +52,12 @@
       }
 
       const user: UserInfo = await response.json();
-      const statut = user.statut;
 
       // Affichage du menu
-      if (statut === AccountStatus.ACTIVE) {
-        localStorage.setItem("user", JSON.stringify(user));
-        currentUser.set(new User(user));
+      localStorage.setItem("user", JSON.stringify(user));
+      currentUser.set(new User(user));
 
-        screen.set("loginMenu");
-      }
-
-      // Initialisation du mot de passe
-      if (statut === AccountStatus.PENDING) {
-        screen.set("firstLogin");
-      }
+      screen.set("loginMenu");
     } catch (erreur) {
       loginMessage = erreur.message;
     } finally {
