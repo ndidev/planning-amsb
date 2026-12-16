@@ -11,7 +11,10 @@ use App\Core\Component\DateUtils;
 /**
  * @phpstan-type TimberRegistryEntryArray array{
  *                                          date_rdv: string,
+ *                                          heure_arrivee: string|null,
+ *                                          heure_depart: string|null,
  *                                          fournisseur: string|null,
+ *                                          marchandise: string,
  *                                          chargement_nom: string|null,
  *                                          chargement_ville: string|null,
  *                                          chargement_pays: string|null,
@@ -25,6 +28,8 @@ use App\Core\Component\DateUtils;
  */
 final class TimberRegistryEntryDTO
 {
+    public const DEFAULT_CARGO = "1 COMPLET DE BOIS 25 TONNES";
+
     public string $date {
         set {
             $this->date = $value;
@@ -39,7 +44,19 @@ final class TimberRegistryEntryDTO
         get => $this->timestamp ? DateUtils::format("LLLL", new \DateTime("@{$this->timestamp}")) : '';
     }
 
+    public string $arrivalTime {
+        set => $value ? DateUtils::format("HH:mm", $value) : '';
+    }
+
+    public string $departureTime {
+        set => $value ? DateUtils::format("HH:mm", $value) : '';
+    }
+
     public string $supplierName = '';
+
+    public string $cargo {
+        get => $this->cargo ?: self::DEFAULT_CARGO;
+    }
 
     public string $loadingPlaceName = '';
 

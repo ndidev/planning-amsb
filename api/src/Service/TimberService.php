@@ -124,7 +124,10 @@ final class TimberService
     {
         $registryEntry = new TimberRegistryEntryDTO();
         $registryEntry->date = $rawData['date_rdv'];
+        $registryEntry->arrivalTime = $rawData['heure_arrivee'] ?? '';
+        $registryEntry->departureTime = $rawData['heure_depart'] ?? '';
         $registryEntry->supplierName = $rawData['fournisseur'] ?? '';
+        $registryEntry->cargo = $rawData['marchandise'] ?? '';
         $registryEntry->loadingPlaceName = $rawData['chargement_nom'] ?? '';
         $registryEntry->loadingPlaceCity = $rawData['chargement_ville'] ?? '';
         $registryEntry->loadingPlaceCountry = $rawData['chargement_pays'] ?? '';
@@ -371,6 +374,8 @@ final class TimberService
             $entete = [
                 "Date",
                 "Mois",
+                "Heure arrivée",
+                "Heure départ",
                 "Donneur d'ordre",
                 "Marchandise",
                 "Chargement",
@@ -386,8 +391,10 @@ final class TimberService
                 $ligne = [
                     $entry->date,
                     $entry->month,
+                    $entry->arrivalTime,
+                    $entry->departureTime,
                     $entry->supplierName,
-                    "1 COMPLET DE BOIS",
+                    $entry->cargo,
                     $entry->getLoadingPlace(),
                     $entry->getDeliveryPlace(),
                     $entry->deliveryNoteNumber,
