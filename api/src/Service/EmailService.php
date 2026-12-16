@@ -125,12 +125,10 @@ class EmailService
         }
 
         // BCC
+        $bcc = \array_merge($bcc, \explode(',', Environment::getString('MAIL_BCC')));
         foreach ($bcc as $address) {
-            $addresses = \explode(',', Environment::getString('MAIL_BCC'));
-            foreach ($addresses as $address) {
-                $address = trim($address, " \t\n\r\0\x0B-_;,");
-                $this->phpMailerEmail->addBCC($address);
-            }
+            $address = trim($address, " \t\n\r\0\x0B-_;,");
+            $this->phpMailerEmail->addBCC($address);
         }
     }
 
