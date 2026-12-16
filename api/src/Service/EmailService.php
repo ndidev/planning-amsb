@@ -7,7 +7,9 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Core\Array\Environment;
+use App\Core\Exceptions\Server\ServerException;
 use App\Core\Interfaces\Email;
+use App\Core\Logger\ErrorLogger;
 use PHPMailer\PHPMailer\Exception as PHPMailerException;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
@@ -178,12 +180,22 @@ class EmailService
         ];
     }
 
-    public function send(Email $email): bool
+    public function send(Email $email): void
     {
         $this->phpMailerEmail->Subject = $email->getSubject();
         $this->phpMailerEmail->Body = $email->getBody();
         $this->phpMailerEmail->AltBody = $email->getAltBody();
 
-        return $this->phpMailerEmail->send();
+        $emailSent = $this->phpMailerEmail->send();
+
+        if (!$emailSent) {
+            $errorInfo = $this->phpMailerEmail->ErrorInfo;
+
+            $error = new ServerException("Failed to send email: " . $errorInfo);
+
+            ErrorLogger::log($error);
+
+            throw $error;
+        }
     }
 }
